@@ -1,0 +1,49 @@
+import {
+  to = azurerm_resource_group.lab
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab"
+}
+
+import {
+  to = azurerm_virtual_network.lab
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Network/virtualNetworks/vnet-azure-ops-lab"
+}
+
+import {
+  to = azurerm_subnet.management
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Network/virtualNetworks/vnet-azure-ops-lab/subnets/snet-management"
+}
+
+import {
+  to = azurerm_subnet.workload
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Network/virtualNetworks/vnet-azure-ops-lab/subnets/snet-workload"
+}
+
+import {
+  to = azurerm_network_security_group.management
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Network/networkSecurityGroups/nsg-management"
+}
+
+import {
+  to = azurerm_network_security_group.workload
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Network/networkSecurityGroups/nsg-workload"
+}
+
+import {
+  to = azurerm_subnet_network_security_group_association.management
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Network/virtualNetworks/vnet-azure-ops-lab/subnets/snet-management"
+}
+
+import {
+  to = azurerm_subnet_network_security_group_association.workload
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Network/virtualNetworks/vnet-azure-ops-lab/subnets/snet-workload"
+}
+
+import {
+  to = azurerm_storage_account.lab
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Storage/storageAccounts/stazureopslab26"
+}
+
+import {
+  to = azurerm_storage_account_network_rules.lab
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Storage/storageAccounts/stazureopslab26"
+}

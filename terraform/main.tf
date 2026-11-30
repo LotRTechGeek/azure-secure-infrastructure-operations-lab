@@ -1,0 +1,116 @@
+resource "azurerm_resource_group" "lab" {
+  name     = var.resource_group_name
+  location = var.location
+
+  tags = var.tags
+}
+
+resource "azurerm_virtual_network" "lab" {
+  name                = var.vnet_name
+  location            = azurerm_resource_group.lab.location
+  resource_group_name = azurerm_resource_group.lab.name
+  address_space       = var.vnet_address_space
+
+  tags = var.tags
+}
+
+resource "azurerm_subnet" "management" {
+  name                            = "snet-management"
+  resource_group_name             = azurerm_resource_group.lab.name
+  virtual_network_name            = azurerm_virtual_network.lab.name
+  address_prefixes                = [var.management_subnet_prefix]
+  default_outbound_access_enabled = false
+}
+
+resource "azurerm_subnet" "workload" {
+  name                            = "snet-workload"
+  resource_group_name             = azurerm_resource_group.lab.name
+  virtual_network_name            = azurerm_virtual_network.lab.name
+  address_prefixes                = [var.workload_subnet_prefix]
+  default_outbound_access_enabled = false
+}
+resource "azurerm_network_security_group" "management" {
+  name                = "nsg-management"
+  location            = azurerm_resource_group.lab.location
+  resource_group_name = azurerm_resource_group.lab.name
+
+  security_rule {
+    name                       = "Allow-SSH-MyIP"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "22"
+    source_address_prefix      = var.management_source_ip
+    destination_address_prefix = "*"
+  }
+
+  tags = var.tags
+}
+
+resource "azurerm_network_security_group" "workload" {
+  name                = "nsg-workload"
+  location            = azurerm_resource_group.lab.location
+  resource_group_name = azurerm_resource_group.lab.name
+
+  tags = var.tags
+
+}
+
+resource "azurerm_subnet_network_security_group_association" "management" {
+  subnet_id                 = azurerm_subnet.management.id
+  network_security_group_id = azurerm_network_security_group.management.id
+}
+
+resource "azurerm_subnet_network_security_group_association" "workload" {
+  subnet_id                 = azurerm_subnet.workload.id
+  network_security_group_id = azurerm_network_security_group.workload.id
+}
+resource "azurerm_storage_account" "lab" {
+  name                     = "stazureopslab26"
+  resource_group_name      = azurerm_resource_group.lab.name
+  location                 = azurerm_resource_group.lab.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+  account_kind             = "StorageV2"
+  access_tier              = "Hot"
+
+  https_traffic_only_enabled        = true
+  min_tls_version                   = "TLS1_2"
+  public_network_access             = "Enabled"
+  shared_access_key_enabled         = true
+  allow_nested_items_to_be_public   = false
+  default_to_oauth_authentication   = true
+  cross_tenant_replication_enabled  = false
+  infrastructure_encryption_enabled = false
+
+  blob_properties {
+    versioning_enabled = false
+
+    delete_retention_policy {
+      days                     = 7
+      permanent_delete_enabled = false
+    }
+
+    container_delete_retention_policy {
+      days = 7
+    }
+  }
+
+  tags = var.tags
+}
+resource "azurerm_storage_account_network_rules" "lab" {
+  storage_account_id = azurerm_storage_account.lab.id
+
+  default_action = "Deny"
+  bypass         = ["AzureServices"]
+
+  ip_rules = [
+    var.storage_allowed_ip
+  ]
+
+  virtual_network_subnet_ids = [
+    azurerm_subnet.management.id
+  ]
+}

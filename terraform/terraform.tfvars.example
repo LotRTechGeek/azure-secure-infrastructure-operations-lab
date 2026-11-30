@@ -1,0 +1,5 @@
+location            = "UK West"
+resource_group_name = "rg-azure-ops-lab"
+vnet_name            = "vnet-azure-ops-lab"
+management_source_ip = "203.0.113.10/32"
+storage_allowed_ip = "203.0.113.10"
