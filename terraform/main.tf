@@ -29,6 +29,7 @@ resource "azurerm_subnet" "workload" {
   address_prefixes                = [var.workload_subnet_prefix]
   default_outbound_access_enabled = false
 }
+
 resource "azurerm_network_security_group" "management" {
   name                = "nsg-management"
   location            = azurerm_resource_group.lab.location
@@ -55,7 +56,6 @@ resource "azurerm_network_security_group" "workload" {
   resource_group_name = azurerm_resource_group.lab.name
 
   tags = var.tags
-
 }
 
 resource "azurerm_subnet_network_security_group_association" "management" {
@@ -67,6 +67,7 @@ resource "azurerm_subnet_network_security_group_association" "workload" {
   subnet_id                 = azurerm_subnet.workload.id
   network_security_group_id = azurerm_network_security_group.workload.id
 }
+
 resource "azurerm_storage_account" "lab" {
   name                     = "stazureopslab26"
   resource_group_name      = azurerm_resource_group.lab.name
@@ -100,6 +101,7 @@ resource "azurerm_storage_account" "lab" {
 
   tags = var.tags
 }
+
 resource "azurerm_storage_account_network_rules" "lab" {
   storage_account_id = azurerm_storage_account.lab.id
 
@@ -114,8 +116,26 @@ resource "azurerm_storage_account_network_rules" "lab" {
     azurerm_subnet.management.id
   ]
 }
+
 resource "azurerm_role_assignment" "azure_ops_readers" {
   scope                = azurerm_resource_group.lab.id
   role_definition_name = "Reader"
   principal_id         = var.azure_ops_readers_group_id
+}
+
+resource "azurerm_resource_group_policy_assignment" "require_environment_tag" {
+  name                 = "ab58b3f2dc4d5698b4bdf4c1"
+  display_name         = "Require Environment tag - Azure Ops Lab"
+  resource_group_id    = azurerm_resource_group.lab.id
+  policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/871b6d14-10aa-478d-b590-94f262ecfa99"
+
+  parameters = jsonencode({
+    tagName = {
+      value = "Environment"
+    }
+  })
+
+  non_compliance_message {
+    content = "Resources in rg-azure-ops-lab must include the Environment tag."
+  }
 }

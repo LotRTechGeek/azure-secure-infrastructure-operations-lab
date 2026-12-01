@@ -52,3 +52,8 @@ import {
   to = azurerm_role_assignment.azure_ops_readers
   id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Authorization/roleAssignments/8ed30933-4464-412c-a0eb-a382a132fb38"
 }
+
+import {
+  to = azurerm_resource_group_policy_assignment.require_environment_tag
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Authorization/policyAssignments/ab58b3f2dc4d5698b4bdf4c1"
+}
