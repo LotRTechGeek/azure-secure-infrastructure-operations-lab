@@ -114,3 +114,8 @@ resource "azurerm_storage_account_network_rules" "lab" {
     azurerm_subnet.management.id
   ]
 }
+resource "azurerm_role_assignment" "azure_ops_readers" {
+  scope                = azurerm_resource_group.lab.id
+  role_definition_name = "Reader"
+  principal_id         = var.azure_ops_readers_group_id
+}

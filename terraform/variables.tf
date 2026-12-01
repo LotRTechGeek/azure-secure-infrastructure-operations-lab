@@ -52,3 +52,7 @@ variable "storage_allowed_ip" {
   description = "Public IPv4 address permitted by the Storage Account firewall."
   type        = string
 }
+variable "azure_ops_readers_group_id" {
+  description = "Microsoft Entra object ID for the Azure operations readers group."
+  type        = string
+}
