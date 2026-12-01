@@ -139,3 +139,18 @@ resource "azurerm_resource_group_policy_assignment" "require_environment_tag" {
     content = "Resources in rg-azure-ops-lab must include the Environment tag."
   }
 }
+
+resource "azurerm_monitor_action_group" "azure_ops_email" {
+  name                = "ag-azure-ops-email"
+  resource_group_name = azurerm_resource_group.lab.name
+  short_name          = "AzureOps"
+  enabled             = true
+
+  email_receiver {
+    name                    = "nsg-policy-test_-EmailAction-"
+    email_address           = "tristian6627@yahoo.co.uk"
+    use_common_alert_schema = false
+  }
+
+  tags = var.tags
+}

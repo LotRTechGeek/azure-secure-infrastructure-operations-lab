@@ -57,3 +57,8 @@ import {
   to = azurerm_resource_group_policy_assignment.require_environment_tag
   id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Authorization/policyAssignments/ab58b3f2dc4d5698b4bdf4c1"
 }
+
+import {
+  to = azurerm_monitor_action_group.azure_ops_email
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Insights/actionGroups/ag-azure-ops-email"
+}
