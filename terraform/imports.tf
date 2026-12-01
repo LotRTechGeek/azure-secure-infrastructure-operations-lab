@@ -62,3 +62,8 @@ import {
   to = azurerm_monitor_action_group.azure_ops_email
   id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Insights/actionGroups/ag-azure-ops-email"
 }
+
+import {
+  to = azurerm_monitor_activity_log_alert.admin_failures
+  id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourceGroups/rg-azure-ops-lab/providers/Microsoft.Insights/activityLogAlerts/alert-azure-ops-admin-failures"
+}

@@ -154,3 +154,27 @@ resource "azurerm_monitor_action_group" "azure_ops_email" {
 
   tags = var.tags
 }
+
+resource "azurerm_monitor_activity_log_alert" "admin_failures" {
+  name                = "alert-azure-ops-admin-failures"
+  resource_group_name = azurerm_resource_group.lab.name
+  location            = "global"
+
+  scopes = [
+    "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourcegroups/rg-azure-ops-lab"
+  ]
+
+  description = "Notify when an administrative operation fails in the Azure operations lab."
+  enabled     = true
+
+  criteria {
+    category = "Administrative"
+    statuses = ["failed"]
+  }
+
+  action {
+    action_group_id = "/subscriptions/85a4a3f6-aa8f-41a3-bc32-ba4dc371ada5/resourcegroups/rg-azure-ops-lab/providers/microsoft.insights/actiongroups/ag-azure-ops-email"
+  }
+
+  tags = var.tags
+}
