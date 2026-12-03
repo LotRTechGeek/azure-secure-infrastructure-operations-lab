@@ -6,6 +6,8 @@ A hands-on Microsoft Azure infrastructure and operations project focused on iden
 
 The lab was initially built and tested manually to develop a practical understanding of Azure administration. Existing resources were then adopted into Terraform using a brownfield import workflow, with each Terraform plan reviewed before changes were applied.
 
+As the project has developed, new resources and monitoring capabilities have also been provisioned directly through Terraform.
+
 ## Key Technologies
 
 - Microsoft Azure
@@ -17,7 +19,9 @@ The lab was initially built and tested manually to develop a practical understan
 - Azure Policy
 - Azure Monitor
 - Azure Activity Log
-- Action Groups
+- Azure Monitor Action Groups
+- Log Analytics
+- Kusto Query Language (KQL)
 - Azure CLI
 - Terraform
 
@@ -41,13 +45,29 @@ rg-azure-ops-lab
 │   ├── Approved management IP
 │   ├── snet-management allowed
 │   ├── Blob soft delete: 7 days
-│   └── Container soft delete: 7 days
+│   ├── Container soft delete: 7 days
+│   └── Blob diagnostic settings
+│       ├── StorageRead
+│       ├── StorageWrite
+│       ├── StorageDelete
+│       └── Transaction metrics
+│
+├── Azure RBAC
+│   └── Group-based Reader assignment
 │
 ├── Azure Policy governance
+│   └── Require Environment tag
 │
-└── Azure Monitor / Activity Log
-    └── Action Group
-        └── Email notification
+└── Azure Monitor
+    ├── Activity Log alert
+    │   └── Failed administrative operations
+    │
+    ├── Action Group
+    │   └── Email notification
+    │
+    └── Log Analytics
+        └── law-azure-ops-lab
+            └── StorageBlobLogs
 ```
 
 ## Terraform Brownfield Adoption
@@ -80,7 +100,11 @@ terraform plan
 No changes
 ```
 
-### Resources Currently Managed by Terraform
+Existing resources were never imported blindly. Terraform plans were reviewed first and configuration differences were reconciled before the import was applied.
+
+## Resources Currently Managed by Terraform
+
+Terraform now manages:
 
 - Resource Group
 - Virtual Network
@@ -92,6 +116,14 @@ No changes
 - Workload subnet-to-NSG association
 - Azure Storage Account
 - Storage Account network rules
+- Azure RBAC Reader role assignment
+- Azure Policy assignment
+- Azure Monitor Action Group
+- Azure Activity Log alert
+- Log Analytics workspace
+- Blob Storage diagnostic settings
+
+This combines brownfield adoption of existing Azure resources with new resources subsequently provisioned directly through Terraform.
 
 ## Terraform Drift Detection
 
@@ -132,6 +164,8 @@ returned:
 ```text
 No changes. Your infrastructure matches the configuration.
 ```
+
+The same reconciliation-first approach was later used when importing RBAC, Azure Policy, the Azure Monitor Action Group and the Activity Log alert.
 
 This demonstrated the importance of reviewing Terraform plans carefully before applying changes to existing infrastructure.
 
@@ -194,6 +228,22 @@ After import, the final Terraform plan returned:
 No changes. Your infrastructure matches the configuration.
 ```
 
+## Azure RBAC
+
+Group-based least-privilege access was implemented using Azure RBAC.
+
+The existing Reader role assignment was subsequently brought under Terraform management rather than recreated.
+
+Terraform was used to reconcile the live Azure configuration with the Infrastructure as Code representation, followed by a clean plan confirming that no unintended changes were required.
+
+This provided practical experience with:
+
+- Group-based Azure authorization
+- Role assignments
+- Resource-group scope
+- Least-privilege access
+- Brownfield RBAC adoption through Terraform
+
 ## Azure Policy Governance
 
 Azure Policy was used to enforce the presence of an `Environment` tag within the lab.
@@ -207,6 +257,23 @@ RequestDisallowedByPolicy
 ```
 
 This provided a controlled test showing that the governance policy was operating as intended.
+
+The existing Policy assignment was later imported into Terraform.
+
+During reconciliation, the Policy configuration was adjusted to preserve the existing non-compliance message before import. The final import completed with:
+
+```text
+1 to import
+0 to add
+0 to change
+0 to destroy
+```
+
+A subsequent Terraform plan returned:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
 
 ## Monitoring & Alerting
 
@@ -236,11 +303,148 @@ Logging → Detection → Alerting → Notification
 
 workflow.
 
+The existing Action Group and Activity Log alert were subsequently brought under Terraform management using the same brownfield import and drift-reconciliation workflow used elsewhere in the lab.
+
+## Log Analytics
+
+A Log Analytics workspace named:
+
+```text
+law-azure-ops-lab
+```
+
+was provisioned directly through Terraform using the `PerGB2018` pricing tier with 30-day retention.
+
+The first deployment attempt failed because the Azure subscription was not registered for:
+
+```text
+Microsoft.OperationalInsights
+```
+
+Azure CLI was used to inspect the provider state:
+
+```text
+NotRegistered
+```
+
+The required resource provider was then registered and verified:
+
+```text
+Registered
+```
+
+After registration, the same Terraform deployment completed successfully:
+
+```text
+1 added
+0 changed
+0 destroyed
+```
+
+A subsequent Terraform plan confirmed:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
+This demonstrated that valid Terraform configuration alone does not guarantee that an Azure subscription is ready to deploy a particular service.
+
+## Blob Storage Diagnostics
+
+Blob Storage diagnostics were configured through Terraform and sent to the Log Analytics workspace.
+
+The available Blob service diagnostic categories were inspected directly through the Azure Resource Manager API and included:
+
+```text
+StorageRead
+StorageWrite
+StorageDelete
+Capacity
+Transaction
+```
+
+The lab deliberately enabled:
+
+```text
+StorageRead
+StorageWrite
+StorageDelete
+Transaction
+```
+
+The diagnostic setting targets the Blob service:
+
+```text
+stazureopslab26/blobServices/default
+```
+
+and sends telemetry to:
+
+```text
+law-azure-ops-lab
+```
+
+### End-to-End Monitoring Validation
+
+Real Blob operations were then generated using Azure CLI with Microsoft Entra authentication.
+
+These included:
+
+```text
+ListContainers
+ListBlobs
+GetBlob
+```
+
+An existing test Blob was downloaded:
+
+```text
+lab-data/azure-lab-test.txt.txt
+```
+
+The resulting telemetry was queried from Log Analytics using KQL through Azure CLI.
+
+The `StorageBlobLogs` table successfully showed:
+
+```text
+AuthenticationType    OperationName     StatusCode
+OAuth                 GetBlob           206
+OAuth                 ListBlobs         200
+OAuth                 ListContainers    200
+```
+
+The `GetBlob` record also contained the URI of the exact test Blob that had been downloaded.
+
+This validated the complete monitoring path:
+
+```text
+Azure CLI
+    ↓
+Microsoft Entra / OAuth authentication
+    ↓
+Azure Blob Storage
+    ↓
+Diagnostic Setting
+    ↓
+Log Analytics Workspace
+    ↓
+StorageBlobLogs
+    ↓
+KQL Query
+```
+
+A final Terraform plan again confirmed zero configuration drift:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
 ## Troubleshooting Highlights
 
 The project has included troubleshooting and resolving:
 
 - Azure resource-provider registration
+- `Microsoft.OperationalInsights` provider registration
 - Azure Policy parameter configuration
 - Policy-denied resource deployments
 - Azure management-plane vs Blob data-plane permissions
@@ -252,6 +456,13 @@ The project has included troubleshooting and resolving:
 - Existing Azure resource imports
 - Storage network-rule reconciliation
 - NSG and subnet association imports
+- RBAC import and reconciliation
+- Azure Policy import and reconciliation
+- Azure Monitor Action Group import
+- Activity Log alert import and reconciliation
+- Storage diagnostic-category discovery
+- Log Analytics query tooling and Azure CLI extension usage
+- End-to-end validation of Blob diagnostic telemetry
 
 ## Repository Structure
 
@@ -280,17 +491,17 @@ The following local Terraform files are excluded from version control:
 
 The sanitised:
 
-```te*t
+```text
 terraform.tfvars.example
 ```
 
-is*included so that the project configuration can be understood without publishing environment-specific values.
+is included so that the project configuration can be understood without publishing environment-specific values.
 
 ## Key Learning
 
 This project is deliberately focused on operating and troubleshooting Azure rather than simply deploying resources.
 
-One of the strongest lessons has been learning how to transition manually created infrastructure into Infrastructure as Code safely.
+One of the strongest lessons has been learning how to transition manually created infrastructure into Infrastructure as Code safely, while also using Terraform to extend the environment once the existing configuration is understood.
 
 The workflow has become:
 
@@ -312,6 +523,10 @@ terraform apply
 Verify
 ```
 
+The monitoring work has added another useful principle:
+
+> **Deploying monitoring is not enough. Generate real activity, query the resulting telemetry and prove the monitoring path works end to end.**
+
 ## AWS and Azure
 
 Working across both AWS and Azure is helping develop an understanding of how the two platforms approach similar infrastructure, security and operational requirements.
@@ -327,21 +542,33 @@ Security Groups             Network Security Groups
 S3                          Blob Storage
 CloudTrail                  Activity Log
 CloudWatch                  Azure Monitor
+CloudWatch Logs             Log Analytics
 SNS                         Action Groups
 Terraform AWS Provider      Terraform AzureRM Provider
 ```
 
 These are conceptual comparisons rather than exact feature-for-feature equivalents.
 
+One particularly noticeable Azure difference encountered during the project has been resource-provider registration. Services may require their associated Azure resource provider to be registered at subscription level before Terraform can deploy them.
+
 ## Status / Next Steps
 
 **🚧 Project 4 remains in progress.**
 
+Completed recent milestones include:
+
+- Expanded brownfield Terraform coverage across networking, Storage, RBAC, Policy and monitoring
+- Provisioned Log Analytics through Terraform
+- Configured Blob Storage diagnostics through Terraform
+- Validated real Blob telemetry in `StorageBlobLogs`
+- Maintained a clean zero-drift Terraform state after each deployment
+
 Planned next steps include:
 
-- Expanding Terraform coverage to additional Azure resources
-- Bringing additional governance and monitoring configuration under Infrastructure as Code
-- Expanding RBAC automation
+- Expanding useful, cost-conscious Azure monitoring coverage
+- Developing practical KQL queries for operational investigation
+- Expanding RBAC automation where it adds useful learning value
 - Improving architecture and troubleshooting documentation
 - Continuing AWS-to-Azure operational comparisons
 - Adding further controlled validation and recovery testing
+- Continuing to review Azure resource usage and cost as the lab expands
