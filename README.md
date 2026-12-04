@@ -1,6 +1,6 @@
 # Azure Secure Infrastructure & Operations Lab
 
-> **Status: 🚧 In Progress**
+> **Status: ✅ Completed**
 
 A hands-on Microsoft Azure infrastructure and operations project focused on identity, networking, storage security, governance, monitoring, troubleshooting and Infrastructure as Code.
 
@@ -551,24 +551,88 @@ These are conceptual comparisons rather than exact feature-for-feature equivalen
 
 One particularly noticeable Azure difference encountered during the project has been resource-provider registration. Services may require their associated Azure resource provider to be registered at subscription level before Terraform can deploy them.
 
-## Status / Next Steps
+## Project Status
 
-**🚧 Project 4 remains in progress.**
+**✅ Project 4 is complete.**
 
-Completed recent milestones include:
+The Azure Secure Infrastructure & Operations Lab now provides a practical environment covering identity, networking, storage security, governance, monitoring, Infrastructure as Code and operational troubleshooting.
 
-- Expanded brownfield Terraform coverage across networking, Storage, RBAC, Policy and monitoring
+Completed milestones include:
+
+- Implemented and tested group-based least-privilege Azure RBAC
+- Built segmented Azure networking using subnets and Network Security Groups
+- Secured Azure Blob Storage using Entra authorization, network restrictions and scoped data-plane permissions
+- Validated Blob soft-delete protection through deletion and recovery testing
+- Enforced resource governance using Azure Policy and deliberately tested a non-compliant deployment
+- Built and validated Azure Activity Log monitoring with email notifications through Azure Monitor and Action Groups
+- Expanded Terraform coverage across networking, Storage, RBAC, Policy and monitoring using brownfield imports and configuration reconciliation
 - Provisioned Log Analytics through Terraform
-- Configured Blob Storage diagnostics through Terraform
+- Configured Blob Storage diagnostic logging through Terraform
 - Validated real Blob telemetry in `StorageBlobLogs`
-- Maintained a clean zero-drift Terraform state after each deployment
+- Used KQL to analyse operation types, authentication methods and HTTP status codes
+- Created a controlled `BlobNotFound` failure and identified the resulting `404` operation in Log Analytics
+- Diagnosed a KQL type mismatch where `StatusCode` required conversion from string to integer using `toint()`
+- Maintained a clean zero-drift Terraform state after final deployment
 
-Planned next steps include:
+### Controlled Failure Investigation
 
-- Expanding useful, cost-conscious Azure monitoring coverage
-- Developing practical KQL queries for operational investigation
-- Expanding RBAC automation where it adds useful learning value
-- Improving architecture and troubleshooting documentation
-- Continuing AWS-to-Azure operational comparisons
-- Adding further controlled validation and recovery testing
-- Continuing to review Azure resource usage and cost as the lab expands
+A deliberate request was made for a Blob that did not exist:
+
+```text
+definitely-does-not-exist.txt
+```
+
+Azure Storage returned:
+
+```text
+ErrorCode: BlobNotFound
+```
+
+The failed request was subsequently identified in Log Analytics:
+
+```text
+OperationName        GetBlob
+StatusCode           404
+StatusText           BlobNotFound
+AuthenticationType   OAuth
+```
+
+The initial KQL filter attempted to compare `StatusCode` directly with a numeric value and returned a semantic type error because the field was represented as a string.
+
+The query was corrected by explicitly converting the value:
+
+```kusto
+StorageBlobLogs
+| extend StatusCodeNumber = toint(StatusCode)
+| where StatusCodeNumber >= 400
+| project TimeGenerated, OperationName, StatusCode, StatusText, AuthenticationType, Uri
+| order by TimeGenerated desc
+```
+
+The corrected query successfully isolated the controlled `404 BlobNotFound` event.
+
+This completed a practical troubleshooting workflow:
+
+```text
+Create controlled failure
+        ↓
+Observe client-side error
+        ↓
+Capture diagnostic telemetry
+        ↓
+Query Log Analytics
+        ↓
+Troubleshoot KQL data type
+        ↓
+Identify failed operation
+        ↓
+Correlate telemetry with the original incident
+```
+
+## Future Extension
+
+The Azure environment will be retained as a learning foundation rather than dismantled at project completion.
+
+A future multi-cloud container project may reuse selected Project 4 capabilities, including Microsoft Entra identity, Azure Blob Storage and monitoring, while running the application workload on AWS.
+
+This allows Project 4 to remain complete while providing a foundation for later projects rather than continually expanding its original scope.
